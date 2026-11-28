@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-111111?style=flat-square" /></a>
-  <img alt="Public preview in preparation" src="https://img.shields.io/badge/preview-0.0.10-cfcfcf?style=flat-square" />
+  <img alt="Public preview in preparation" src="https://img.shields.io/badge/preview-0.0.11-cfcfcf?style=flat-square" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square" />
   <a href="https://docleus.io"><img alt="Online documentation" src="https://img.shields.io/badge/docs-docleus.io-111111?style=flat-square" /></a>
 </p>
@@ -142,5 +142,4 @@ before 1.0.
 
 ## Compatibility
 
-Version `0.0.10` supports core and SDK `0.0.10` through the matching `>=0.0.10 <0.0.11` manifest and SDK peer ranges. This patch requires transactional projection replay in the new core; install it with distribution `0.0.12`. Earlier cores are excluded.
-On core 0.0.10 and later, projection index writes and cursor updates share one storage transaction. Failed indexing retains the previous index and can replay the same log entry after recovery; nested store transactions join through savepoints. External search providers must deduplicate external effects by log sequence.
+Version `0.0.11` supports core and SDK `0.0.10` through `0.0.11` with matching `>=0.0.10 <0.0.12` manifest and SDK peer ranges. Install the complete distribution `0.0.13` for the repaired editing and export behavior.
