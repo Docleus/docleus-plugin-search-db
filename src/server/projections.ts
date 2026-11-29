@@ -2,6 +2,7 @@ import {
   MAIN_BRANCH,
   PAGE_ENTRY_TYPE,
   REVISION_COMMITTED,
+  SITE_DELETED,
   SITE_PUBLISHED,
   type Context,
   type Entry,
@@ -19,9 +20,9 @@ import { parseSitePagesFile } from "./site-pages.ts";
 import type { SearchStore } from "./store.ts";
 
 /** Projection that keeps collection `main` at the head of every space's `main`. */
-export const MAIN_PROJECTION = "search-db/main";
+export const MAIN_PROJECTION = "search-db/main-v2";
 /** Projection that keeps one collection per site at its active publication. */
-export const SITES_PROJECTION = "search-db/sites";
+export const SITES_PROJECTION = "search-db/sites-v2";
 
 const CommittedSchema = z.object({
   spaceId: z.string(),
@@ -35,6 +36,9 @@ const PublishedSchema = z.object({
   siteId: z.string(),
   publication: z.string(),
 });
+
+const SpaceDeletedSchema = z.object({ spaceId: z.string() });
+const SiteDeletedSchema = z.object({ siteId: z.string() });
 
 /** The search document of a page entry. */
 export function pageDocument(
@@ -71,6 +75,11 @@ export function registerProjections(ctx: Context, store: SearchStore): void {
     name: MAIN_PROJECTION,
     reset: () => store.clear(MAIN_COLLECTION),
     async apply(entry) {
+      if (entry.type === "space/deleted") {
+        const deleted = SpaceDeletedSchema.safeParse(entry.payload);
+        if (!deleted.success) return invalid(entry);
+        return store.remove(MAIN_COLLECTION, deleted.data.spaceId);
+      }
       if (entry.type !== REVISION_COMMITTED) return;
       const parsed = CommittedSchema.safeParse(entry.payload);
       if (!parsed.success) return invalid(entry);
@@ -97,6 +106,11 @@ export function registerProjections(ctx: Context, store: SearchStore): void {
     name: SITES_PROJECTION,
     reset: () => store.clearPrefix(SITE_COLLECTION_PREFIX),
     async apply(entry) {
+      if (entry.type === SITE_DELETED) {
+        const deleted = SiteDeletedSchema.safeParse(entry.payload);
+        if (!deleted.success) return invalid(entry);
+        return store.clear(siteCollection(deleted.data.siteId));
+      }
       if (entry.type !== SITE_PUBLISHED) return;
       const parsed = PublishedSchema.safeParse(entry.payload);
       if (!parsed.success) return invalid(entry);

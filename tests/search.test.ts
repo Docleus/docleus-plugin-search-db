@@ -308,6 +308,38 @@ async function dumpIndex(fixture: Fixture): Promise<unknown[]> {
 }
 
 describe("rebuilding the index", () => {
+  it.each(["site", "space", "org"])(
+    "removes deleted %s documents incrementally and after rebuilding",
+    async (target) => {
+      const fixture = await boot();
+      const { ctx } = fixture.instance;
+      await fixture.commit(fixture.spaceId, {
+        put: { home: page("Guide", 0, "Searchable material") },
+      });
+      const site = await createSite(fixture);
+      await publish(fixture, site);
+      await ctx.content.catchUp(MAIN_PROJECTION);
+      await ctx.content.catchUp(SITES_PROJECTION);
+      expect(await dumpIndex(fixture)).toHaveLength(2);
+      if (target === "site") await ctx.sites.remove(site.id);
+      else if (target === "space")
+        await ctx.content.deleteSpace(fixture.spaceId);
+      else await ctx.content.deleteOrg(fixture.orgId);
+      await ctx.content.catchUp("@docleus/core-sites/active");
+      await ctx.content.catchUp(MAIN_PROJECTION);
+      await ctx.content.catchUp(SITES_PROJECTION);
+      const query = { text: "Searchable", spaceIds: [fixture.spaceId] };
+      expect(await ctx.search.query(`site:${site.id}`, query)).toEqual([]);
+      expect(await ctx.search.query("main", query)).toHaveLength(
+        target === "site" ? 1 : 0,
+      );
+      const incremental = await dumpIndex(fixture);
+      await ctx.content.rebuild(MAIN_PROJECTION);
+      await ctx.content.rebuild(SITES_PROJECTION);
+      expect(await dumpIndex(fixture)).toEqual(incremental);
+    },
+  );
+
   it("rolls a failed index update back before retrying the same log entry", async () => {
     const fixture = await boot();
     await fixture.commit(fixture.spaceId, {

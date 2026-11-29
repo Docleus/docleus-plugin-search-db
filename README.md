@@ -69,7 +69,7 @@ The plugin keeps two kinds of collections:
 | `main`          | The pages at the head of every space's `main`. Other branches are not indexed.               | `search-db/main`   |
 | `site:<siteId>` | The pages of the site's active publication, with their site paths. A rollback replaces them. | `search-db/sites`  |
 
-The index is derived state. Both projections read only the content log, revisions and artifacts, so `ctx.content.rebuild("search-db/main")` or `ctx.content.rebuild("search-db/sites")` recreates the same index that the incremental updates built. Requests call `ctx.content.catchUp` before they query, so a search right after a commit or a publish sees it.
+The index is derived state. Both projections read only the content log, revisions and artifacts, so `ctx.content.rebuild("search-db/main-v2")` or `ctx.content.rebuild("search-db/sites-v2")` recreates the same index that the incremental updates built. Requests call `ctx.content.catchUp` before they query, so a search right after a commit or a publish sees it.
 
 Every artifact published while the plugin is enabled for the site's first space carries `_search/pages.json`, which lists the entry and path of each page. The sites projection reads it to index a publication at the paths it was published at, including after a rollback. A publication made without it, for example one published before search was enabled, leaves the site's collection empty.
 
@@ -143,3 +143,5 @@ before 1.0.
 ## Compatibility
 
 Version `0.0.13` supports core and SDK `0.0.10` through `0.0.13` with matching `>=0.0.10 <0.0.14` manifest and SDK peer ranges. Use complete distribution `0.0.15` for the repaired first-title editing workflow.
+
+Space deletion removes its main-collection documents, and the durable `site/deleted` log entry clears the removed site collection. The repaired projections use `search-db/main-v2` and `search-db/sites-v2` cursors to replay existing logs once after upgrade, repairing index state left by older releases. Incremental results and a full rebuild include the same deletions.
